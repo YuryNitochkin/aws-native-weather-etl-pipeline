@@ -11,7 +11,6 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY}
     AIRFLOW__WEBSERVER__BASE_URL: 'http://localhost:8080'
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'False'
-    # Передаем AWS-креды внутрь Airflow (из нашего .env)
     AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
     AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
     AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN}
@@ -24,7 +23,6 @@ x-airflow-common: &airflow-common
 
 services:
   superset:
-    # Указываем Docker Compose, где искать Dockerfile
     build: 
       context: ./superset
       dockerfile: dockerfile
@@ -35,7 +33,6 @@ services:
     environment:
       - SUPERSET_SECRET_KEY=TEST
       - SUPERSET_LOAD_EXAMPLES=no
-    # Указываем пути к файлам внутри папки superset
     volumes:
       - ./superset/dashboard_export.zip:/app/dashboard_export.zip
       - ./superset/superset-init.sh:/app/superset_init.sh

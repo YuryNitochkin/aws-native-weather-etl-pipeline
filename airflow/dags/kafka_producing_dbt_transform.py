@@ -6,7 +6,7 @@ from airflow.decorators import dag, task
 from airflow.providers.amazon.aws.operators.ssm import SsmRunCommandOperator
 from airflow.providers.amazon.aws.operators.glue_crawler import GlueCrawlerOperator
 
-# ID инстанса
+
 INSTANCE_ID = "i-0679f007b3e66e884"
 KAFKA_IP = "13.51.51.139"
 
@@ -29,7 +29,6 @@ def weather_pipeline():
 
 	@task
 	def fetch_and_send_weather():
-		"""Собираем данные и шлем в Kafka"""
 		conf = {
 			'bootstrap.servers': f'{KAFKA_IP}:9093',
 			'client.id': 'weather-producer'
@@ -67,13 +66,11 @@ def weather_pipeline():
 			except Exception as e:
 				print(f"Error fetching data for {city}: {e}")
 		
-		# Ждем, пока все сообщения отправятся
 		producer.flush()
 		print("All messages sent to Kafka.")
 
 	@task
 	def wait_for_s3():
-		"""Ждем, пока Consumer запишет в S3"""
 		import time
 		time.sleep(30)
 
@@ -81,7 +78,7 @@ def weather_pipeline():
 		task_id='run_dbt',
 		document_name='AWS-RunShellScript',
 		run_command_kwargs={
-			'InstanceIds': [INSTANCE_ID],  # <-- Внутри kwargs, с большой буквы
+			'InstanceIds': [INSTANCE_ID],
 			'Parameters': {
 			'commands': [
 					'echo "=== WHOAMI ==="',
@@ -92,7 +89,7 @@ def weather_pipeline():
 					'ls -la /home/ubuntu/.dbt',
 					'echo "=== RUNNING DBT ==="',
 					'cd /home/ubuntu/weather_dbt',
-					'export HOME=/home/ubuntu',  # <-- Принудительно задаем HOME
+					'export HOME=/home/ubuntu',
 					'/home/ubuntu/kafka_env/bin/dbt run --profiles-dir /home/ubuntu/.dbt 2>&1'
 				]
 			}
@@ -102,11 +99,11 @@ def weather_pipeline():
 	)
 
 	run_crawler = GlueCrawlerOperator(
-        task_id='run_glue_crawler',
-        config={'Name': 'weather-raw-crawler'},
-        aws_conn_id=None,
-        region_name='eu-north-1',
-    )
+		task_id='run_glue_crawler',
+		config={'Name': 'weather-raw-crawler'},
+		aws_conn_id=None,
+		region_name='eu-north-1',
+	)
 
 
 	send_data = fetch_and_send_weather()

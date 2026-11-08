@@ -4,7 +4,6 @@ echo "Stopping and removing all Docker containers and volumes..."
 docker compose down -v --remove-orphans
 
 echo "Removing unused Docker images..."
-# Удаляем образы, которые были собраны для этого проекта (Superset, Airflow)
 docker compose down --rmi local || true
 
 echo "Stopping EC2 instance to save AWS costs..."

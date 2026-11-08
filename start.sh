@@ -35,7 +35,6 @@ INSTANCE_ID="i-0679f007b3e66e884"
 echo "1. Getting temporary AWS credentials for ONLY 6 hours (STS)..."
 STS_JSON=$(aws sts get-session-token --duration-seconds 21600)
 
-# Парсим JSON с помощью python3 (он есть у любого HR)
 export AWS_ACCESS_KEY_ID=$(echo $STS_JSON | python3 -c "import sys, json; print(json.load(sys.stdin)['Credentials']['AccessKeyId'])")
 export AWS_SECRET_ACCESS_KEY=$(echo $STS_JSON | python3 -c "import sys, json; print(json.load(sys.stdin)['Credentials']['SecretAccessKey'])")
 export AWS_SESSION_TOKEN=$(echo $STS_JSON | python3 -c "import sys, json; print(json.load(sys.stdin)['Credentials']['SessionToken'])")
@@ -52,7 +51,6 @@ EOF
 export FERNET_KEY=$(python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())")
 export SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
 
-# Дописываем их в .env
 echo "AIRFLOW__WEBSERVER__SECRET_KEY=$SECRET_KEY" >> .env
 echo "AIRFLOW__CORE__FERNET_KEY=$FERNET_KEY" >> .env
 
@@ -92,10 +90,8 @@ version: 1.0.0
 EOF
 
 echo "   Injecting fresh credentials into dashboard_export.zip..."
-# Заходим в папку superset, чтобы zip нашел архив
 cd superset
 
-# Подменяем файл внутри ZIP по точному пути (с учетом папки с датой)
 zip -u dashboard_export.zip dashboard_export_20261105T103326/databases/AWS_Athena_Weather.yaml && rm -rf dashboard_export_20261105T103326
 
 cd ..
@@ -117,12 +113,11 @@ docker compose build > /dev/null 2>&1
 docker compose up -d --force-recreate > /dev/null 2>&1
 sleep 60
 echo "   Waiting for Airflow DAG to complete (this may take 2-3 minutes)..."
-MAX_WAIT=300 # Максимум 5 минут
+MAX_WAIT=300
 ELAPSED=0
 DAG_SUCCESS=false
 
 while [ $ELAPSED -lt $MAX_WAIT ]; do
-    # Проверяем, есть ли успешный запуск. Если grep находит 'success', возвращает 1.
     if [ $(docker exec -e AIRFLOW__LOGGING__LOGGING_LEVEL=ERROR \
            aws_native_open_meteo_etl_pipline-airflow-webserver-1 \
            airflow dags list-runs -d weather_pipeline \
