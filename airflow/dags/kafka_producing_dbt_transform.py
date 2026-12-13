@@ -40,56 +40,64 @@ def weather_pipeline():
         }
         producer = Producer(conf)
 
-        cities = {
-            "New York": (40.7128, -74.0060),
-            "Tokyo": (35.6895, 139.6917),
-            "London": (51.5074, -0.1278),
-            "Beijing": (39.9042, 116.4074),
-            "Moscow": (55.7558, 37.6173),
-        }
+        cities = [
+            ("New York", 40.7128, -74.0060),
+            ("Tokyo", 35.6895, 139.6917),
+            ("London", 51.5074, -0.1278),
+            ("Beijing", 39.9042, 116.4074),
+            ("Moscow", 55.7558, 37.6173),
+        ]
+
+        lats = ",".join(str(c[1]) for c in cities)
+        lons = ",".join(str(c[2]) for c in cities)
+        url = (
+            f"https://api.open-meteo.com/v1/forecast"
+            f"?latitude={lats}&longitude={lons}&current_weather=true"
+        )
 
         headers = {
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/120.0.0.0 Safari/537.36"
-            )
+            "User-Agent": "Mozilla/5.0 (compatible; WeatherETLPipeline/1.0)"
         }
 
-        sent_count = 0
-        for city, (lat, lon) in cities.items():
-            url = (
-                f"https://open-meteo.com"
-                f"?latitude={lat}&longitude={lon}&current_weather=true"
+        response = requests.get(url, headers=headers, timeout=15)
+        if response.status_code != 200 or not response.text.strip():
+            raise RuntimeError(
+                f"Open-Meteo returned HTTP {response.status_code}: {response.text[:200]}"
             )
-            try:
-                response = requests.get(url, headers=headers, timeout=10)
-                response.raise_for_status()
-                data = response.json()
 
-                payload = {
-                    "city": city,
-                    "temperature": data["current_weather"]["temperature"],
-                    "windspeed": data["current_weather"]["windspeed"],
-                    "timestamp": data["current_weather"]["time"],
-                }
+        results = response.json()
+        if not isinstance(results, list):
+            results = [results]
 
-                producer.produce(
-                    "weather_data",
-                    key=city.encode("utf-8"),
-                    value=json.dumps(payload).encode("utf-8"),
-                )
-                producer.poll(0)
-                sent_count += 1
-            except Exception as e:
-                logger.warning("Error fetching data for %s: %s", city, e)
+        sent_count = 0
+        for (city, _, _), item in zip(cities, results):
+            cw = item.get("current_weather")
+            if not cw:
+                logger.warning("Missing current_weather for %s: %s", city, item)
+                continue
+
+            payload = {
+                "city": city,
+                "temperature": cw["temperature"],
+                "windspeed": cw["windspeed"],
+                "timestamp": cw["time"],
+            }
+
+            producer.produce(
+                "weather_data",
+                key=city.encode("utf-8"),
+                value=json.dumps(payload).encode("utf-8"),
+            )
+            producer.poll(0)
+            sent_count += 1
 
         producer.flush(5.0)
 
         if sent_count == 0:
-            raise RuntimeError("Failed to fetch and send weather data for all cities.")
+            raise RuntimeError("Failed to parse weather data for all cities.")
 
         logger.info("Successfully sent %d/%d city weather records to Kafka.", sent_count, len(cities))
+
 
     @task
     def wait_for_s3():

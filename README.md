@@ -12,6 +12,10 @@ A fully automated, end-to-end Data Engineering pipeline that ingests real-time w
 
 The entire infrastructure is orchestrated by Apache Airflow, and the local demo can be launched with a single `./start.sh` command — **with zero AWS CLI setup or static credentials required**.
 
+## Dashboard Preview
+
+![AWS-Native Weather Superset Dashboard](image.png)
+
 ## Tech Stack
 
 - **Ingestion:** Python, Apache Kafka (KRaft, EC2)
