@@ -1,5 +1,13 @@
 # AWS-Native Weather ETL Pipeline (Open-Meteo → Kafka → S3 → dbt → Superset)
 
+![AWS](https://img.shields.io/badge/AWS-FF9900?logo=amazonwebservices&logoColor=white&style=for-the-badge)
+![Airflow](https://img.shields.io/badge/Airflow-017CEE?logo=apacheairflow&logoColor=white&style=for-the-badge)
+![Kafka](https://img.shields.io/badge/Kafka-231F20?logo=apachekafka&logoColor=white&style=for-the-badge)
+![S3](https://img.shields.io/badge/S3-569A31?logo=amazons3&logoColor=white&style=for-the-badge)
+![dbt](https://img.shields.io/badge/dbt-FF694B?logo=dbt&logoColor=white&style=for-the-badge)
+![Superset](https://img.shields.io/badge/Superset-20A6C9?logo=apachesuperset&logoColor=white&style=for-the-badge)
+
+
 A fully automated, end-to-end Data Engineering pipeline that ingests real-time weather data from the Open-Meteo API, streams it through Apache Kafka (hosted on AWS EC2), stores it in an S3 Data Lake, transforms it with dbt, and visualizes it in Apache Superset.
 
 The entire infrastructure is orchestrated by Apache Airflow, and the local demo can be launched with a single `./start.sh` command — **with zero AWS CLI setup or static credentials required**.
@@ -68,8 +76,8 @@ graph TD
 ## How to Run
 
 ```bash
-git clone https://github.com
-cd AWS_native_open_meteo_ETL_pipline
+git clone https://github.com/YuryNitochkin/aws-native-weather-etl-pipeline.git
+cd aws-native-weather-etl-pipeline
 chmod +x start.sh
 ./start.sh
 ```

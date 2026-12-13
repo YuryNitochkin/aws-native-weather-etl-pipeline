@@ -1,12 +1,14 @@
 x-airflow-common: &airflow-common
-  image: apache/airflow:2.11.2
+  build:
+    context: ./airflow
+    dockerfile: Dockerfile
   environment:
     AIRFLOW_HOME: /opt/airflow
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://admin:admin@airflow-postgres/airflow
     AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
     AIRFLOW__API__AUTH_BACKENDS: 'airflow.api.auth.backend.basic_auth'
-    AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: 5
+    AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: 30
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW__WEBSERVER__SECRET_KEY}
     AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW__CORE__FERNET_KEY}
     AIRFLOW__WEBSERVER__BASE_URL: 'http://localhost:8080'
@@ -44,11 +46,11 @@ services:
     <<: *airflow-common
     ports:
       - "8080:8080"
-    entrypoint: /bin/bash -c "pip install apache-airflow-providers-amazon confluent-kafka requests && airflow db migrate && airflow users create --username admin --firstname Airflow --lastname User --role Admin --email airflow@example.com --password admin || true && airflow webserver"
+    entrypoint: /bin/bash -c "airflow db migrate && airflow users create --username admin --firstname Airflow --lastname User --role Admin --email airflow@example.com --password admin || true && airflow webserver"
 
   airflow-scheduler:
     <<: *airflow-common
-    entrypoint: /bin/bash -c "pip install apache-airflow-providers-amazon confluent-kafka requests && airflow db migrate && airflow scheduler"
+    entrypoint: /bin/bash -c "airflow db migrate && airflow scheduler"
 
   airflow-postgres:
     image: postgres:13
